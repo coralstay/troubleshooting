@@ -1,9 +1,9 @@
 ---
-id: DRAFT-2
+id: TASK-2
 title: >-
   주석 4절 적용: troubleshooting-1 재현 코드 2개에 [왜] [동작] [확인] [한계] (source-header
   decision-1)
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-04T06:38:00Z'
 updated_date: '2026-12-04T06:38:00Z'
