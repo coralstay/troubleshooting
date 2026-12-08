@@ -8,6 +8,12 @@
 // created_date: '2026-11-06'
 // updated_date: '2026-11-06'
 // ---
+// [왜] short read 결함을 Secretive 없이 누구나 돌려 볼 수 있게, 'read 한 번 = 메시지 하나'로 다루는 서버와 제대로 모으는 서버를 나란히 둔 최소 예제가
+//   필요했다(troubleshooting-1).
+// [동작] 입력: 없음 → 처리: AF_UNIX SOCK_STREAM 으로 같은 클라이언트 바이트 패턴(나눠 보내기 등)을 buggy 서버(읽기 한 번을 메시지로 봄)와 fixed 서버(바이트를 모아
+//   완전한 메시지를 모두 뽑고 나머지는 남김)에 보냄 → 출력: 서버별로 받은 메시지 결과
+// [확인] 자동 테스트는 없다. 2026-11-29 건강 점검과 2026-12-08 TASK-2 에서 cc -Wall -Wextra 로 경고 없이 컴파일됐다.
+// [한계] 프레이밍 동작만 흉내 낸다 — 실제 SSH 에이전트 프로토콜 메시지는 쓰지 않는다.
 // [설계 메모]
 // framing_demo.c - SSH agent style framing (uint32 big-endian length + body)
 // over an AF_UNIX SOCK_STREAM socket.

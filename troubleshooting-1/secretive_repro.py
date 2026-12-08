@@ -9,6 +9,14 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] Secretive SSH 에이전트로 커밋 서명 · 접속이 가끔 'communication with agent failed' 로 실패했다(2026-11, upkeep DRAFT-17).
+#   원인(에이전트가 소켓 읽기 한 번을 메시지 하나로 보는 short read)을 재현하고, 받는 쪽에서 프레임을 모으면 사라지는지 보여 줘야 했다.
+# [동작] 입력: Secretive 공개 키 · 횟수 · 지연 옵션 → 처리: 실제 ssh-keygen · Secretive 로 ① 직접 ② 길이 4바이트와 본문을 나눠 보내는 중계 ③ 나눔 중계 +
+#   프레임을 모아 보내는 C 중계(실행 때 cc 로 컴파일) ④ 동시 서명 부하 ⑤ git commit -S ⑥ OpenSSH ssh-agent 대조군을 차례로 돌림 → 출력: 경우별 성공 · 실패 수
+# [확인] 자동 테스트는 없다. 재현 결과와 해석은 troubleshooting-1.md(§3 실험 · §4 원인과 증거)에 있다. 2026-11-29 건강 점검에서 python 문법만 다시
+#   확인했다.
+# [한계] macOS · Xcode 명령줄 도구 · Secretive 키가 있어야 하고, 서명 요청마다 실제 Secretive 서명(알림 · 인증)이 일어난다. C 중계는 기법을 보여 주는 테스트
+#   도구이지 Secretive 수정이 아니다. 업스트림(#577) 게시는 아직 안 했다(DRAFT-1).
 """Reproduce "communication with agent failed" from Secretive, and check that
 receiver-side reassembly removes it.
 
