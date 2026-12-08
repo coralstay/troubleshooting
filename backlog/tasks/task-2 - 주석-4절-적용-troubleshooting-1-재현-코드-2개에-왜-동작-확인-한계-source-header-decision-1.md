@@ -3,7 +3,7 @@ id: TASK-2
 title: >-
   주석 4절 적용: troubleshooting-1 재현 코드 2개에 [왜] [동작] [확인] [한계] (source-header
   decision-1)
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-04T06:38:00Z'
 updated_date: '2026-12-08T09:18:00Z'
