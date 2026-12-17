@@ -101,14 +101,18 @@ def _discover_incidents(repo_root: Path) -> list[dict[str, Any]]:
         if not match or not entry.is_file():
             continue
         number = int(match.group(1))
-        text = entry.read_text(encoding="utf-8", errors="replace")
+        try:
+            text = entry.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
         title, headings = _extract_headings_skipping_fences(text)
         repro_dir = repo_root / f"troubleshooting-{number}"
-        repro_files = (
-            sorted(child.name for child in repro_dir.iterdir() if not child.name.startswith(".") and not child.name.endswith(".bak"))
-            if repro_dir.is_dir()
-            else []
-        )
+        repro_files: list[str] = []
+        if repro_dir.is_dir():
+            try:
+                repro_files = sorted(child.name for child in repro_dir.iterdir() if not child.name.startswith(".") and not child.name.endswith(".bak"))
+            except OSError:
+                repro_files = []
         records.append({
             "id": f"troubleshooting-{number}",
             "number": number,
@@ -205,11 +209,14 @@ def _run_show(repo_root: Path, identifier: str, output_format: str) -> int:
 def _run_search(repo_root: Path, query: str, output_format: str) -> int:
     needle = query.strip().lower()
     if not needle:
-        print("troubleshooting: error: search query cannot be empty", file=sys.stderr)
+        _emit_error("search", "EMPTY_QUERY", "search query cannot be empty", None, "Provide a non-empty search keyword.", output_format)
         return 2
     hits: list[dict[str, Any]] = []
     for item in _discover_incidents(repo_root):
-        lines = Path(item["path"]).read_text(encoding="utf-8", errors="replace").splitlines()
+        try:
+            lines = Path(item["path"]).read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
         matched = [(index, line.strip()) for index, line in enumerate(lines, start=1) if needle in line.lower()]
         if matched:
             hits.append({
@@ -234,10 +241,15 @@ def _run_search(repo_root: Path, query: str, output_format: str) -> int:
 
 def _collect_incident_findings(repo_root: Path, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     readme_path = repo_root / "README.md"
-    readme_text = readme_path.read_text(encoding="utf-8", errors="replace") if readme_path.is_file() else ""
     findings: list[dict[str, Any]] = []
+    readme_text = ""
     if not readme_path.is_file():
         findings.append({"code": "MISSING_README", "severity": "FAIL", "path": str(readme_path), "message": "README.md is missing"})
+    else:
+        try:
+            readme_text = readme_path.read_text(encoding="utf-8", errors="replace")
+        except OSError as read_error:
+            findings.append({"code": "UNREADABLE_README", "severity": "FAIL", "path": str(readme_path), "message": f"Cannot read README.md: {read_error}"})
     for item in records:
         if not item["has_repro_dir"]:
             findings.append({"code": "MISSING_REPRO_DIR", "severity": "WARN", "path": item["path"], "message": f"Repro directory {item['id']}/ is missing"})
@@ -271,7 +283,7 @@ def _run_verify(repo_root: Path, strict: bool, output_format: str) -> int:
 def _run_new(repo_root: Path, title: str, dry_run: bool, output_format: str) -> int:
     clean_title = title.strip()
     if not clean_title:
-        print("troubleshooting: error: --title cannot be empty", file=sys.stderr)
+        _emit_error("new", "EMPTY_TITLE", "--title cannot be empty", None, "Provide a non-empty incident title via --title.", output_format)
         return 2
     records = _discover_incidents(repo_root)
     next_number = (records[-1]["number"] + 1) if records else 1
