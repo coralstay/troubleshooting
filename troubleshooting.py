@@ -142,13 +142,27 @@ def _emit_envelope(command: str, verdict: str, summary: dict[str, Any], items: l
 
 
 def _emit_error(command: str, code: str, message: str, target: str | None, fix: str, output_format: str) -> None:
+    error_object = {"code": code, "message": message, "target": target, "fix": fix}
+    if output_format == "ndjson":
+        record = {
+            "schema_version": SCHEMA_VERSION,
+            "tool": "troubleshooting",
+            "command": command,
+            "verdict": "FAIL",
+            "error": error_object,
+        }
+        print(json.dumps(record, ensure_ascii=False), flush=True)
+        print(f"troubleshooting: error: {message}", file=sys.stderr)
+        return
     if output_format == "json":
         payload = {
             "schema_version": SCHEMA_VERSION,
             "tool": "troubleshooting",
             "command": command,
             "verdict": "FAIL",
-            "error": {"code": code, "message": message, "target": target, "fix": fix},
+            "summary": {"error": message},
+            "items": [],
+            "error": error_object,
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return
@@ -369,6 +383,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("Provide a subcommand: list, show, search, verify, or new (try --help)")
         output_format = "json" if parsed.json_flag else parsed.output_format
         repo_root = (parsed.root or DEFAULT_REPO_ROOT).expanduser().resolve()
+        if not repo_root.is_dir():
+            _emit_error(
+                parsed.subcommand,
+                "NOT_FOUND",
+                f"Repository root directory not found: {repo_root}",
+                str(repo_root),
+                "Pass an existing directory to --root or omit --root to use the default repository.",
+                output_format,
+            )
+            sys.stdout.flush()
+            return 2
         exit_code = _dispatch_command(parsed, repo_root, output_format)
         sys.stdout.flush()
         return exit_code
