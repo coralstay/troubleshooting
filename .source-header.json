@@ -1,1 +1,14 @@
-{"include": ["troubleshooting-*/**"], "exclude": ["**/README.md", "backlog/**"]}
+{
+  "include": [
+    "troubleshooting-*/**"
+  ],
+  "exclude": [
+    "**/README.md",
+    "backlog/**",
+    "docs/docsync/facts.v1.json",
+    "docs/docsync/evidence.v1.json",
+    "docs/.legacy/**",
+    "**/.legacy/**",
+    "**/*.legacy"
+  ]
+}
