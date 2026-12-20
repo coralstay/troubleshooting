@@ -1,6 +1,6 @@
 # Secretive SSH agent: short read drops sign requests ("communication with agent failed")
 
-> Upstream issue: [maxgoedjen/secretive#577](https://github.com/maxgoedjen/secretive/issues/577) (also [#579](https://github.com/maxgoedjen/secretive/issues/579)). This document was written as a comment for that issue, so "this thread" and "the original report" refer to #577. Code: [`troubleshooting-1/`](troubleshooting-1/).
+> Upstream issue: [maxgoedjen/secretive#577](https://github.com/maxgoedjen/secretive/issues/577) (also [#579](https://github.com/maxgoedjen/secretive/issues/579)). This document was drafted as a comment for that issue (not posted), so "this thread" and "the original report" refer to #577. Code: [`troubleshooting-1/`](troubleshooting-1/).
 
 **TL;DR:** Secretive's agent treats one socket read as one complete SSH agent message. OpenSSH sends each request as two writes: the 4-byte length, then the body. When the agent reads before the body arrives, it drops the connection, and the client prints `communication with agent failed`. The script below reproduces this every time, and reassembling frames in front of the agent removes the failure.
 
