@@ -1,0 +1,437 @@
+{
+  "schema": "official-refs-manifest.v1",
+  "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00",
+  "count": 43,
+  "entries": [
+    {
+      "file": "oracle-9i-r2-ora-01000-e900.html",
+      "label": "Oracle 9i R2 Error Messages — ORA-01000",
+      "url": "https://docs.oracle.com/cd/B10501_01/server.920/a96525/e900.htm",
+      "http_status": 200,
+      "bytes": 300304,
+      "sha256": "0a89367ebf7b132e1a81d7df87cc722ec1773255cdd59944b4346ff69294653e",
+      "html_title": "ORA-00900 to ORA-01499",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-19c-ora-01000.html",
+      "label": "Oracle 19c Error Messages — ORA-01000",
+      "url": "https://docs.oracle.com/en/database/oracle/oracle-database/19/errmg/ORA-00910.html",
+      "http_status": 200,
+      "bytes": 527020,
+      "sha256": "9ffdf0e67a1fd3710e452868c09fcc89194a2dc730ee4590c69a962b7f3fb492",
+      "html_title": "ORA-00900 to ORA-01499",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-concepts-memory.html",
+      "label": "Oracle 10g R2 Concepts — Memory Architecture (PGA/UGA/Private SQL Area)",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14220/memory.htm",
+      "http_status": 200,
+      "bytes": 71764,
+      "sha256": "df91e3bb54f382d56616eb521ff19e336c7df50dc61efe3f59b5545edea24622",
+      "html_title": "Memory Architecture",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-concepts-sql-cursors.html",
+      "label": "Oracle 10g R2 Concepts — SQL, PL/SQL, and Java (Cursors)",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14220/sqlplsql.htm",
+      "http_status": 200,
+      "bytes": 122139,
+      "sha256": "a1f7a7e9ddca9c5341e90929e5adfa5019908506595cc41b6a6addd3d8795f37",
+      "html_title": "SQL, PL/SQL, and Java",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-open-cursors.html",
+      "label": "Oracle 10g R2 Reference — OPEN_CURSORS",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/initparams138.htm",
+      "http_status": 200,
+      "bytes": 9368,
+      "sha256": "90e43f8faddfdd6e5647113178a9f5b42e2f1461e32f2a36d1b6226d1a90a3a4",
+      "html_title": "OPEN_CURSORS",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-session-cached-cursors.html",
+      "label": "Oracle 10g R2 Reference — SESSION_CACHED_CURSORS",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/initparams189.htm",
+      "http_status": 200,
+      "bytes": 9357,
+      "sha256": "2e77d3bcdcbd32288d80db1260ffd50d3a32767b569227b92c52549979751952",
+      "html_title": "SESSION_CACHED_CURSORS",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-v-open-cursor.html",
+      "label": "Oracle 10g R2 Reference — V$OPEN_CURSOR",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/dynviews_2008.htm",
+      "http_status": 200,
+      "bytes": 9727,
+      "sha256": "5773a1d369856b93fd6bfae502bdb8bbb7ed5a1cc93d5cfc427119821842ab72",
+      "html_title": "V$OPEN_CURSOR",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-v-session.html",
+      "label": "Oracle 10g R2 Reference — V$SESSION",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/dynviews_2088.htm",
+      "http_status": 200,
+      "bytes": 69516,
+      "sha256": "37190c3b7af0b6cff0063ec55edc2451b3f49bc2ff229b315ce9c7954cb79fef",
+      "html_title": "V$SESSION",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-v-sesstat.html",
+      "label": "Oracle 10g R2 Reference — V$SESSTAT",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/dynviews_2098.htm",
+      "http_status": 200,
+      "bytes": 8772,
+      "sha256": "051f3c25bfc907c9871b70071ff3af2124ec063f59fd7100f4bcff908ffb2541",
+      "html_title": "V$SESSTAT",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-v-sql.html",
+      "label": "Oracle 10g R2 Reference — V$SQL",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/dynviews_2113.htm",
+      "http_status": 200,
+      "bytes": 33656,
+      "sha256": "6c66ea1e43fdd8d7f05ab2f6e9651fd5e2ffa30f9592b36ded169d94ef419288",
+      "html_title": "V$SQL",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-v-statname.html",
+      "label": "Oracle 10g R2 Reference — V$STATNAME",
+      "url": "https://docs.oracle.com/cd/B19306_01/server.102/b14237/dynviews_2136.htm",
+      "http_status": 200,
+      "bytes": 9819,
+      "sha256": "1e207b8ed8d09347b2c59260dd157715b1742dc4fd03a53da766c40c793f869f",
+      "html_title": "V$STATNAME",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-jdbc-basic.html",
+      "label": "Oracle 10g R2 JDBC Guide — Closing ResultSet and Statement Objects",
+      "url": "https://docs.oracle.com/cd/B19306_01/java.102/b14355/basic.htm",
+      "http_status": 200,
+      "bytes": 30998,
+      "sha256": "c3ff54a3887d63a399d6feb7461325fbd3348d3a376def81367de9e59bf86867",
+      "html_title": "Basic Features",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-jdbc-troubleshooting.html",
+      "label": "Oracle 10g R2 JDBC Guide — Memory Leaks and Running Out of Cursors",
+      "url": "https://docs.oracle.com/cd/B19306_01/java.102/b14355/apxtblsh.htm",
+      "http_status": 200,
+      "bytes": 24585,
+      "sha256": "7897d44e8882d6731240aa6b2fd3d6b5792053be5f8a98054e34c44a50502d4f",
+      "html_title": "Troubleshooting",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-jdbc-stmt-caching.html",
+      "label": "Oracle 10g R2 JDBC Guide — Statement Caching",
+      "url": "https://docs.oracle.com/cd/B19306_01/java.102/b14355/stmtcach.htm",
+      "http_status": 200,
+      "bytes": 31369,
+      "sha256": "2d292029239b8b345b2d9a3cf632f60b2a0d55d5bf76b6bc072f4d7e55298de8",
+      "html_title": "Statement Caching",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-jdbc-concache.html",
+      "label": "Oracle 10g R2 JDBC Guide — Implicit Connection Caching",
+      "url": "https://docs.oracle.com/cd/B19306_01/java.102/b14355/concache.htm",
+      "http_status": 200,
+      "bytes": 57729,
+      "sha256": "83e2b51da38b75302966d327e20efa21423325f52df1b278ef913e246fe2e3ca",
+      "html_title": "Implicit Connection Caching",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-jdbc-resltset.html",
+      "label": "Oracle 10g R2 JDBC Guide — Result Set",
+      "url": "https://docs.oracle.com/cd/B19306_01/java.102/b14355/resltset.htm",
+      "http_status": 200,
+      "bytes": 78201,
+      "sha256": "4278a865793bcfa9caf75a44d4a4d89849ae196ab490dc15cea9184fe845426e",
+      "html_title": "Result Set",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-10g-r2-jdbc-apxtips.html",
+      "label": "Oracle 10g R2 JDBC Guide — Coding Tips",
+      "url": "https://docs.oracle.com/cd/B19306_01/java.102/b14355/apxtips.htm",
+      "http_status": 200,
+      "bytes": 22017,
+      "sha256": "7853321b711a8af88f2939b98e5826a9b317a471fac28faab30c2a6844fc2ffc",
+      "html_title": "Coding Tips",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "oracle-11g-r1-jdbc-troubleshooting.html",
+      "label": "Oracle 11g R1 JDBC Guide — Troubleshooting",
+      "url": "https://docs.oracle.com/cd/B28359_01/java.111/b31224/apxtblsh.htm",
+      "http_status": 200,
+      "bytes": 24643,
+      "sha256": "c8c5b00e51b25bb003eeb1e01c7d9397a287566e1438faa4c70d8c5a3a38e74b",
+      "html_title": "Troubleshooting",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jls-se7-ch11-exceptions.html",
+      "label": "Java Language Specification — Ch.11 Exceptions (§11.3)",
+      "url": "https://docs.oracle.com/javase/specs/jls/se7/html/jls-11.html",
+      "http_status": 200,
+      "bytes": 69202,
+      "sha256": "4382d039731060f1fef6380f6698b976e16c055d95ac6f85ac617b2ebd7597c9",
+      "html_title": "Chapter&nbsp;11.&nbsp;Exceptions",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jls-se7-ch12-execution.html",
+      "label": "Java Language Specification — Ch.12 Execution (§12.6 Finalization)",
+      "url": "https://docs.oracle.com/javase/specs/jls/se7/html/jls-12.html",
+      "http_status": 200,
+      "bytes": 123514,
+      "sha256": "fd3a0b30f6e009d4b8137d0919b77931955a99edcf24b85b45c15a011269ab5f",
+      "html_title": "Chapter&nbsp;12.&nbsp;Execution",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jls-se7-ch14-blocks-statements.html",
+      "label": "Java Language Specification — Ch.14 Blocks and Statements (§14.1, §14.20.2, §14.20.3)",
+      "url": "https://docs.oracle.com/javase/specs/jls/se7/html/jls-14.html",
+      "http_status": 200,
+      "bytes": 291423,
+      "sha256": "8219d7ac7b6b41ce2266b3e5d5f2dda35d9bd1aa725ef21783148f1c671323aa",
+      "html_title": "Chapter&nbsp;14.&nbsp;Blocks and Statements",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jvms-se7-ch2-exceptions.html",
+      "label": "Java Virtual Machine Specification — Ch.2 (§2.10 Exceptions)",
+      "url": "https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-2.html",
+      "http_status": 200,
+      "bytes": 211194,
+      "sha256": "87f2f2ce0f6bfa869590aa0a53517f6c2000ca1f6a4a6cfc27f0870b0c7188da",
+      "html_title": "Chapter&nbsp;2.&nbsp;The Structure of the Java Virtual Machine",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jvms-se7-ch3-compiling-finally.html",
+      "label": "Java Virtual Machine Specification — Ch.3 (§3.12 Exceptions, §3.13 Compiling finally)",
+      "url": "https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-3.html",
+      "http_status": 200,
+      "bytes": 120195,
+      "sha256": "c5241315a066110d4ec6b3256673af6d3135915595c591d41ac39eace3bd5571",
+      "html_title": "Chapter&nbsp;3.&nbsp;Compiling for the Java Virtual Machine",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jvms-se7-ch4-classfile-exception-table.html",
+      "label": "Java Virtual Machine Specification — Ch.4 (§4.7.3 Code Attribute / exception_table)",
+      "url": "https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html",
+      "http_status": 200,
+      "bytes": 900055,
+      "sha256": "9f2e438dac227ae702d5e0e125d4be079bbbb4f051957da26efa4085cef48bb2",
+      "html_title": "Chapter&nbsp;4.&nbsp;The class File Format",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jvms-se7-ch6-instructions-athrow-jsr.html",
+      "label": "Java Virtual Machine Specification — Ch.6 (§6.5 athrow, jsr, ret Instructions)",
+      "url": "https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-6.html",
+      "http_status": 200,
+      "bytes": 997915,
+      "sha256": "0e6247e7460d7652d992a34a8a9c4e7856ef7e921cb21a2026fbb9f32059bda4",
+      "html_title": "Chapter&nbsp;6.&nbsp;The Java Virtual Machine Instruction Set",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-statement.html",
+      "label": "Java SE 5.0 API — java.sql.Statement",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/sql/Statement.html",
+      "http_status": 200,
+      "bytes": 83832,
+      "sha256": "0774cc0f37580ac59caac2ce3f344de03ef46db736e704401f57bfb6cf7f0e14",
+      "html_title": "Statement (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-preparedstatement.html",
+      "label": "Java SE 5.0 API — java.sql.PreparedStatement",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/sql/PreparedStatement.html",
+      "http_status": 200,
+      "bytes": 78136,
+      "sha256": "3a568af17de9732ae6bd72083acce45bd2dc930372f0714883b279146841de26",
+      "html_title": "PreparedStatement (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-resultset.html",
+      "label": "Java SE 5.0 API — java.sql.ResultSet",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/sql/ResultSet.html",
+      "http_status": 200,
+      "bytes": 248068,
+      "sha256": "e44be4302fe94ad2c6e8313e239942a26a0ecc4da9ad58f96fdd0ac00c1b2b10",
+      "html_title": "ResultSet (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-connection.html",
+      "label": "Java SE 5.0 API — java.sql.Connection",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/sql/Connection.html",
+      "http_status": 200,
+      "bytes": 88892,
+      "sha256": "9f417d78e6b17f35e7a6ed479544763b64cd1dd2822466263bc9472351f7c323",
+      "html_title": "Connection (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-sqlexception.html",
+      "label": "Java SE 5.0 API — java.sql.SQLException",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/sql/SQLException.html",
+      "http_status": 200,
+      "bytes": 22669,
+      "sha256": "c38a1ec1bf06a0026808276c898556569ae175299b5676abd2cc25a865c53bcc",
+      "html_title": "SQLException (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-datasource.html",
+      "label": "Java SE 5.0 API — javax.sql.DataSource",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/javax/sql/DataSource.html",
+      "http_status": 200,
+      "bytes": 20849,
+      "sha256": "d29f45540e2b89d7c66b11e1b02777365c217e226f5dddfe9bc08da34faef2bc",
+      "html_title": "DataSource (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-pooledconnection.html",
+      "label": "Java SE 5.0 API — javax.sql.PooledConnection",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/javax/sql/PooledConnection.html",
+      "http_status": 200,
+      "bytes": 17747,
+      "sha256": "ccaa4058c861893eb0dcc9180f7b710696c844c67188672681763576981d21f6",
+      "html_title": "PooledConnection (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-initialcontext.html",
+      "label": "Java SE 5.0 API — javax.naming.InitialContext",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/javax/naming/InitialContext.html",
+      "http_status": 200,
+      "bytes": 105094,
+      "sha256": "903ab3cc4715fae9f2dd43253af445e0259de24b5ed14bb96964af19a8453c0c",
+      "html_title": "InitialContext (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-object.html",
+      "label": "Java SE 5.0 API — java.lang.Object#finalize",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/lang/Object.html",
+      "http_status": 200,
+      "bytes": 42451,
+      "sha256": "16b32d12537cd53d810a9b3ffaec4bb9565b64383255960fac75f6bb738ea5fc",
+      "html_title": "Object (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk5-javadoc-throwable.html",
+      "label": "Java SE 5.0 API — java.lang.Throwable (pre-addSuppressed)",
+      "url": "https://docs.oracle.com/javase/1.5.0/docs/api/java/lang/Throwable.html",
+      "http_status": 200,
+      "bytes": 44611,
+      "sha256": "2c08f7c52a1e9b8c34039a8178194b8a8a2c1ce400ce24e3796c984d7be18f61",
+      "html_title": "Throwable (Java 2 Platform SE 5.0)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk6-javadoc-statement.html",
+      "label": "Java SE 6 API — java.sql.Statement",
+      "url": "https://docs.oracle.com/javase/6/docs/api/java/sql/Statement.html",
+      "http_status": 200,
+      "bytes": 96581,
+      "sha256": "9b907cbe9da45633026bc5d95cfced24c22fc702f5ff6ce5c6df11017136531e",
+      "html_title": "Statement (Java Platform SE 6)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk7-javadoc-throwable-suppressed.html",
+      "label": "Java SE 7 API — java.lang.Throwable (addSuppressed introduced)",
+      "url": "https://docs.oracle.com/javase/7/docs/api/java/lang/Throwable.html",
+      "http_status": 200,
+      "bytes": 53326,
+      "sha256": "47831d6df8e11f6f62b75511e91cbf0af3a9726c77f168f9a6fb8c1817b28dc3",
+      "html_title": "Throwable (Java Platform SE 7 )",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "jdk7-javadoc-autocloseable.html",
+      "label": "Java SE 7 API — java.lang.AutoCloseable",
+      "url": "https://docs.oracle.com/javase/7/docs/api/java/lang/AutoCloseable.html",
+      "http_status": 200,
+      "bytes": 27201,
+      "sha256": "90f9fb4d97b0305f539d6245a773670505324d71f87d44f44d230c6788e2f39d",
+      "html_title": "AutoCloseable (Java Platform SE 7 )",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "apache-tomcat-6-jndi-datasource-howto.html",
+      "label": "Apache Tomcat 6.0 — JNDI Datasource HOW-TO",
+      "url": "https://tomcat.apache.org/tomcat-6.0-doc/jndi-datasource-examples-howto.html",
+      "http_status": 200,
+      "bytes": 54597,
+      "sha256": "3bc5d49f053faa4c1b68e99f6ef812641c0003f281f91c34071d60ddecd78e70",
+      "html_title": "Apache Tomcat 6.0 (6.0.53) - JNDI Datasource HOW-TO",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "apache-commons-dbcp-configuration.html",
+      "label": "Apache Commons DBCP — BasicDataSource Configuration",
+      "url": "https://commons.apache.org/proper/commons-dbcp/configuration.html",
+      "http_status": 200,
+      "bytes": 31890,
+      "sha256": "5d13c711ea09ada7ee4a64018c3a0ff118afb016d3ace7837b490b62e1faf1f9",
+      "html_title": "BasicDataSource Configuration – Apache Commons DBCP",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "apache-commons-dbutils.html",
+      "label": "Apache Commons DbUtils — DbUtils.closeQuietly",
+      "url": "https://commons.apache.org/proper/commons-dbutils/apidocs/org/apache/commons/dbutils/DbUtils.html",
+      "http_status": 200,
+      "bytes": 39940,
+      "sha256": "32f3ca0b9b9a3243fc29338f72006dd0407514f1e71070938d85d0a7ce385a1f",
+      "html_title": "DbUtils (Apache Commons DbUtils 1.8.1 API)",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "apache-struts-config-1.3.dtd",
+      "label": "Apache Struts 1.3 — Official struts-config_1_3.dtd XML Schema",
+      "url": "https://struts.apache.org/dtds/struts-config_1_3.dtd",
+      "http_status": 200,
+      "bytes": 36395,
+      "sha256": "91bde439c296a478596c8971b027a442d976756cd77f83e91656a8ffff6041c8",
+      "html_title": "",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    },
+    {
+      "file": "apache-struts-releases.html",
+      "label": "Apache Struts — Releases Archive (Struts 1.x)",
+      "url": "https://struts.apache.org/releases.html",
+      "http_status": 200,
+      "bytes": 94400,
+      "sha256": "bf8837bd867715f48620b95f933eca21b6919aff074d723ba066e33aef1136e7",
+      "html_title": "Releases",
+      "fetched_at_utc": "2026-12-23T13:41:58.803717+00:00"
+    }
+  ]
+}
