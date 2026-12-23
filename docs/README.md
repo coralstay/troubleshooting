@@ -20,6 +20,7 @@ updated_date: '2026-12-19'
 | 문서 | 경로 | 역할 |
 | :--- | :--- | :--- |
 | **저장소 대문** | [`README.md`](../README.md) | 저장소 요약, 사고 목록, 빠른 시작, 전체 문서 지도 |
+| **공용 진단 명령어** | [`docs/FREQUENT_DIAGNOSTIC_COMMANDS.md`](FREQUENT_DIAGNOSTIC_COMMANDS.md) | Java Virtual Machine·데이터베이스·HTTP/TLS·ELF/eBPF·SSH 서명·무결성·거버넌스 자주 쓰이는 명령어 단일 기준표 |
 | **보안 · 권한 경계** | [`docs/security-boundary.md`](security-boundary.md) | 명령줄 도구 파일 쓰기, 로컬 유닉스 소켓, `Secretive` 키 접근 경계 |
 | **문서일치 검증 리포트** | [`docs/docsync/VERIFICATION.md`](docsync/VERIFICATION.md) | `docsync` v2 기준 문서 매트릭스·포맷 검증 요약 |
 | **사실 원장 · 증거 매니페스트** | [`docs/docsync/facts.v1.json`](docsync/facts.v1.json) | `docsync sync`가 생성하는 결정론적 상태 원장 (`evidence.v1.json` 동반) |
@@ -31,6 +32,7 @@ updated_date: '2026-12-19'
 | 번호 | 제목 | 날짜 | 재현 코드 |
 | :---: | :--- | :---: | :--- |
 | 1 | [`troubleshooting-1.md`](../troubleshooting-1.md) — Secretive SSH agent: short read drops sign requests | 2026-11-06 | [`troubleshooting-1/`](../troubleshooting-1/) (`secretive_repro.py`, `framing_demo.c`) |
+| 2 | [`troubleshooting-2.md`](../troubleshooting-2.md) — Oracle `ORA-01000` cursor leak on Java `Exception Propagation` | 2026-12-23 | [`troubleshooting-2/`](../troubleshooting-2/) (`run_lab.py`, `src/lab/oracle2009/`, `docs/BYTECODE_EVIDENCE.md`, `docs/OFFICIAL_REFERENCES_2009.md`) |
 
 ## 3. 도구 · 테스트
 
