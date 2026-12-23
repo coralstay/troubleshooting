@@ -1,0 +1,57 @@
+# ---
+# title: ci
+# description: troubleshooting CLI·incident-1 C ASan/UBSan/TSan·OpenSSH ssh-agent 회귀·incident-2 Java 25 27/27 재현·docsync CI 워크플로
+# authors: [coralstay, ai-antigravity]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-23'
+# updated_date: '2026-12-23'
+# ---
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build, Sanitizer, CLI & Incident Reproducer Verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java 25 (Eclipse Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Verify CLI index and incident metadata (--strict)
+        run: python3 troubleshooting.py verify --strict --json
+
+      - name: Run Python CLI and incident-1 C ASan/UBSan/TSan + OpenSSH unit tests
+        run: python3 -B -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Run incident-2 2009 WAS vs 2026 HikariCP ORA-01000 reproducer (27/27)
+        run: |
+          rm -rf troubleshooting-2/build
+          python3 troubleshooting-2/scripts/run_lab.py --runtime=compare
+          python3 troubleshooting-2/scripts/run_lab.py --runtime=2009
+          python3 troubleshooting-2/scripts/run_lab.py --runtime=2026
+          git diff --exit-code -- troubleshooting-2/docs/BYTECODE_EVIDENCE.md
+
+      - name: Enforce offline docsync v2 documentation consistency
+        uses: coralstay/docsync/actions/check@72af3e40225236dafcda09ea668db8650ca8585f # v2.1.0

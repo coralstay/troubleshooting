@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 # 컴파일 산출물 및 오프라인 원전 사본(저작권 보호)
 /troubleshooting-*/framing_demo
+/troubleshooting-*/reassemble_relay
+/troubleshooting-*/test_framer_c
 /troubleshooting-*/build/
 /troubleshooting-2/ref/official-2009/*.html
 /troubleshooting-2/ref/official-2009/*.dtd
