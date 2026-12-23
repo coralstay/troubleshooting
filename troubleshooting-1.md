@@ -62,6 +62,23 @@ To run it you need macOS with the Xcode command line tools (`cc`, `git`, `ssh-ke
 python3 troubleshooting-1/secretive_repro.py ~/path/to/your-secretive-key.pub
 ```
 
+**Direct diagnostic commands** (tracing the exact `git` -> `ssh-keygen` -> `SSH_AUTH_SOCK` path without running the relay):
+
+```sh
+# 1. Inspect the keys currently exposed by SSH_AUTH_SOCK
+ssh-add -L
+
+# 2. Trace the exact ssh-keygen -Y sign invocation triggered by git commit -S
+GIT_TRACE=1 git commit -S --allow-empty -m "trace ssh signing"
+
+# 3. Reproduce a standalone SSH signature request directly via ssh-keygen
+printf 'sign-probe\n' > /tmp/sign_probe.txt
+ssh-keygen -Y sign -n git -f ~/path/to/your-secretive-key.pub /tmp/sign_probe.txt
+
+# 4. Stream Secretive agent debug logs on macOS during concurrent signing
+log stream --predicate 'process == "SecretAgent"' --level debug
+```
+
 Use a **notify-only** key. Every request is a real signature, so a key that requires authentication prompts every time. A notify-only key posts one notification per signature, about 110 for a default run (`--rounds 1` or a smaller `--concurrency` for fewer). Everything runs in a temporary directory under `/tmp` and is removed at the end. No SSH or git configuration is changed. `--agent <path>` selects a different socket.
 
 Output on my machine (the same on two runs):

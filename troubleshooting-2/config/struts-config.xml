@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 2009년 7월 비-스프링(Apache Struts 1.x 스타일) XML 빈·액션·DAO 매핑 설정 -->
+<legacy-web-config era="2009-07-07" framework="struts-1.x-xml-beans">
+    <form-beans>
+        <form-bean name="noticeForm" type="lab.oracle2009.NoticeActionForm"/>
+    </form-beans>
+
+    <dao-beans>
+        <dao-bean id="noticeDao"
+                  class="lab.oracle2009.OracleOra01000FailureDao"
+                  datasource-ref="jdbc/OracleExternalPortalDS"/>
+    </dao-beans>
+
+    <action-mappings>
+        <action path="/notice/view.do"
+                name="noticeForm"
+                dao-ref="noticeDao"
+                method="execute"/>
+    </action-mappings>
+</legacy-web-config>

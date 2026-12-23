@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 2009년 WAS(JEUS/Tomcat 6 DBCP 스타일) Oracle 10g JNDI DataSource 및 OPEN_CURSORS 설정 -->
+<datasource-config>
+    <resource jndi-name="jdbc/OracleExternalPortalDS"
+              db-vendor="Oracle Database 10g Release 2 (10.2)"
+              oracle-sid="142"
+              oracle-user="PORTAL_WEB"
+              max-active="3"
+              oracle-open-cursors="5"/>
+</datasource-config>
