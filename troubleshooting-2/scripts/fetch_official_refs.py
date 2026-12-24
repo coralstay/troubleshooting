@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-23'
-# updated_date: '2026-12-23'
+# updated_date: '2026-12-24'
 # ---
 # [왜] 외부 공식 문서는 추후 경로 변경·폐기 위험이 있어 2009년 ORA-01000 및 Exception Propagation 근거 원전 43건을
 #   로컬 ref/official-2009/에 사본 보관하고 SHA-256 해시와 출처 URL을 고정해 두어야 한다.
@@ -84,7 +84,7 @@ OFFICIAL_SOURCES = [
 
 def extract_title(raw_bytes: bytes) -> str:
     text = raw_bytes[:32768].decode("utf-8", errors="ignore")
-    match = re.search(r"<title>(.*?)</title>", text, flags=re.S | re.I)
+    match = re.search(r"<title>(.*?)</title>", text, flags=re.DOTALL | re.IGNORECASE)
     if not match:
         return ""
     return re.sub(r"\s+", " ", match.group(1)).strip()
@@ -157,9 +157,11 @@ def main() -> int:
             "shasum -a 256 ref/official-2009/*.html ref/official-2009/*.dtd",
             "",
             "# 2. MANIFEST.json 기록(43건 바이트 크기 · SHA-256) 전수 대조",
-            "python3 -c 'import hashlib,json,pathlib; m=json.loads(pathlib.Path(\"ref/official-2009/MANIFEST.json\").read_text()); "
-            "assert all(len((d:=pathlib.Path(\"ref/official-2009\",e[\"file\"]).read_bytes()))==e[\"bytes\"] and hashlib.sha256(d).hexdigest()==e[\"sha256\"] for e in m[\"entries\"]); "
-            "print(\"MANIFEST_OK:\", len(m[\"entries\"]))'",
+            (
+                "python3 -c 'import hashlib,json,pathlib; m=json.loads(pathlib.Path(\"ref/official-2009/MANIFEST.json\").read_text()); "
+                "assert all(len((d:=pathlib.Path(\"ref/official-2009\",e[\"file\"]).read_bytes()))==e[\"bytes\"] and hashlib.sha256(d).hexdigest()==e[\"sha256\"] for e in m[\"entries\"]); "
+                "print(\"MANIFEST_OK:\", len(m[\"entries\"]))'"
+            ),
             "",
             "# 3. 2009년 비-스프링 XML 설정 파일 구문 유효성 검증",
             "xmllint --noout config/struts-config.xml config/datasource.xml",

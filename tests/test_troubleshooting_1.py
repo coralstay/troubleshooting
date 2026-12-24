@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-23'
-# updated_date: '2026-12-23'
+# updated_date: '2026-12-24'
 # ---
 # [왜] DRAFT-3과 DRAFT-4에서 확인된 .sig 충돌·대화형 행·스택 버퍼 오버플로·pthread UB·FD 누수·프레이밍 경계 회귀를 Secretive 실기 없이 오프라인과 CI에서 자동 차단해야 한다.
 # [동작] ASan/UBSan/TSan C 컴파일·실행, 동시 framing_demo /tmp 무잔여 검증, OpenSSH ssh-agent 다단계 sign_once 멱등성, 4-way 차분, 임의 청크 메타모픽 왕복, 페어와이즈, 연결 실패 FD 누수·32-클라이언트 동시 프록시를 검증한다.
@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import errno
 import importlib.util
 import itertools
 import os
@@ -289,8 +290,17 @@ class TestTroubleshooting1Hardening(unittest.TestCase):
                             sock.connect(target_sock)
                             try:
                                 sock.sendall(oversized_header)
-                                sock.shutdown(socket.SHUT_WR)
-                                self.assertEqual(sock.recv(16), b"")
+                                try:
+                                    sock.shutdown(socket.SHUT_WR)
+                                except OSError as shutdown_exc:
+                                    # Peer relay may close immediately on rejecting oversized header (macOS ENOTCONN).
+                                    if shutdown_exc.errno not in (errno.ENOTCONN, errno.EPIPE):
+                                        raise
+                                try:
+                                    observed_after_reject = sock.recv(16)
+                                except ConnectionResetError:
+                                    observed_after_reject = b""
+                                self.assertEqual(observed_after_reject, b"")
                             finally:
                                 self.repro.close_quietly(sock)
                 finally:
