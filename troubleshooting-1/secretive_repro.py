@@ -2,21 +2,19 @@
 # ---
 # title: secretive_repro
 # description: Secretive 에이전트의 short read("communication with agent failed")를 재현하고 수신 측 재조립으로 사라지는지 확인하는 스크립트
-# authors: [coralstay]
+# authors: [coralstay, ai-antigravity]
 # license: AGPL-3.0-only
 # status: draft
 # task: TASK-1
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-23'
 # ---
-# [왜] Secretive SSH 에이전트로 커밋 서명 · 접속이 가끔 'communication with agent failed' 로 실패했다(2026-11, upkeep DRAFT-17).
-#   원인(에이전트가 소켓 읽기 한 번을 메시지 하나로 보는 short read)을 재현하고, 받는 쪽에서 프레임을 모으면 사라지는지 보여 줘야 했다.
-# [동작] 입력: Secretive 공개 키 · 횟수 · 지연 옵션 → 처리: 실제 ssh-keygen · Secretive 로 ① 직접 ② 길이 4바이트와 본문을 나눠 보내는 중계 ③ 나눔 중계 +
-#   프레임을 모아 보내는 C 중계(실행 때 cc 로 컴파일) ④ 동시 서명 부하 ⑤ git commit -S ⑥ OpenSSH ssh-agent 대조군을 차례로 돌림 → 출력: 경우별 성공 · 실패 수
-# [확인] 자동 테스트는 없다. 재현 결과와 해석은 troubleshooting-1.md(§3 실험 · §4 원인과 증거)에 있다. 2026-11-29 건강 점검에서 python 문법만 다시
-#   확인했다.
-# [한계] macOS · Xcode 명령줄 도구 · Secretive 키가 있어야 하고, 서명 요청마다 실제 Secretive 서명(알림 · 인증)이 일어난다. C 중계는 기법을 보여 주는 테스트
-#   도구이지 Secretive 수정이 아니다. 업스트림(#577) 게시는 아직 안 했다(DRAFT-1).
+# [왜] Secretive SSH 에이전트로 커밋 서명·접속 시 발생하는 'communication with agent failed'의 원인(short read)을 재현하고 수신 측 재조립으로 해소됨을 증명하며,
+#   .sig 충돌·대화형 행·소켓 FD 누수·O(N^2) 수신·SHUT_RDWR 조기 절단 결함을 제거해야 한다.
+# [동작] FramingRelay 컨텍스트 매니저, IsolatedStepWorkdir, SigningExperimentRunner 및 공유 C 중계(reassemble_relay.c + ssh_agent_framer.c)로
+#   직접·분할·분할+재조립·동시 서명·git commit -S·OpenSSH ssh-agent 대조군을 멱등·결정론적으로 실행한다.
+# [확인] tests/test_troubleshooting_1.py가 OpenSSH ssh-agent 기반 다단계 멱등성·4-way 차분·메타모픽 분할·FD 누수·ASan/UBSan/TSan으로 검증한다.
+# [한계] 실제 Secretive Touch ID 서명은 macOS 실기 전용이며, 오프라인 자동 테스트는 로컬 OpenSSH ssh-agent와 모의 에코 서버로 프레이밍 계약을 검증한다.
 """Reproduce "communication with agent failed" from Secretive, and check that
 receiver-side reassembly removes it.
 
@@ -31,18 +29,13 @@ All steps use the real ssh-keygen and a real Secretive key:
   5. git commit -S      through the split relay, with and without reassembly
   6. control            ssh-keygen -> split relay -> OpenSSH's own ssh-agent
 
-The C reassembly relay is embedded below and compiled with `cc` at run time.
-It is a test harness that illustrates the technique, not a patch for Secretive.
-
-Requirements: macOS, Python 3.8+, Xcode command line tools (cc, git, ssh-keygen),
-and a Secretive key. Every sign request is one Secretive signature: a notify-only
-key posts one notification per request, and a key that requires authentication
-prompts every time, so use a notify-only key.
-
 Usage:
     python3 secretive_repro.py <path to the Secretive key's .pub>
             [--delay 0.05] [--runs 5] [--concurrency 16] [--rounds 3]
 """
+
+from __future__ import annotations
+
 import argparse
 import concurrent.futures
 import os
@@ -54,315 +47,506 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Self
 
 DEFAULT_AGENT = os.path.expanduser(
     "~/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
 )
-
-REASSEMBLE_C = r"""
-#include <arpa/inet.h>
-#include <errno.h>
-#include <pthread.h>
-#include <signal.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <unistd.h>
-
-#define MAX_LEN (256 * 1024)            /* same cap as OpenSSH AGENT_MAX_LEN */
-static const char *agent_path;
-
-static int write_all(int fd, const unsigned char *b, size_t n)
-{
-    while (n > 0) {
-        ssize_t w = write(fd, b, n);
-        if (w < 0) { if (errno == EINTR) continue; return -1; }
-        b += w; n -= (size_t)w;
-    }
-    return 0;
-}
-
-struct pair { int client, agent; };
-
-static void *agent_to_client(void *p)   /* replies are copied unchanged */
-{
-    struct pair *x = p;
-    unsigned char buf[65536];
-    ssize_t r;
-    while ((r = read(x->agent, buf, sizeof(buf))) > 0)
-        if (write_all(x->client, buf, (size_t)r) < 0) break;
-    shutdown(x->client, SHUT_WR);
-    return NULL;
-}
-
-/* accumulate / extract / keep the remainder; each complete frame -> one write */
-static void client_to_agent(int fd, int agent)
-{
-    static __thread unsigned char acc[4 + MAX_LEN];
-    size_t used = 0;
-    for (;;) {
-        ssize_t r = read(fd, acc + used, sizeof(acc) - used);   /* 1) append */
-        if (r == 0) return;
-        if (r < 0) { if (errno == EINTR) continue; return; }
-        used += (size_t)r;
-        size_t off = 0;
-        while (used - off >= 4) {                               /* 2) extract */
-            uint32_t len;
-            memcpy(&len, acc + off, 4);
-            len = ntohl(len);
-            if (len > MAX_LEN) return;                          /*    cap */
-            if (used - off < 4 + (size_t)len) break;            /*    incomplete */
-            if (write_all(agent, acc + off, 4 + len) < 0) return;
-            off += 4 + len;
-        }
-        memmove(acc, acc + off, used - off);                    /* 3) keep remainder */
-        used -= off;
-    }
-}
-
-static void *serve(void *p)
-{
-    int client = (int)(intptr_t)p;
-    struct sockaddr_un a;
-    memset(&a, 0, sizeof(a));
-    a.sun_family = AF_UNIX;
-    strncpy(a.sun_path, agent_path, sizeof(a.sun_path) - 1);
-    int agent = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (agent < 0 || connect(agent, (struct sockaddr *)&a, sizeof(a)) < 0) { close(client); return NULL; }
-    struct pair x = { client, agent };
-    pthread_t t;
-    pthread_create(&t, NULL, agent_to_client, &x);
-    client_to_agent(client, agent);
-    shutdown(agent, SHUT_WR);
-    pthread_join(t, NULL);
-    close(agent);
-    close(client);
-    return NULL;
-}
-
-int main(int argc, char *argv[])
-{
-    if (argc != 3) { fprintf(stderr, "usage: %s <listen> <agent>\n", argv[0]); return 2; }
-    signal(SIGPIPE, SIG_IGN);
-    agent_path = argv[2];
-    struct sockaddr_un l;
-    memset(&l, 0, sizeof(l));
-    l.sun_family = AF_UNIX;
-    strncpy(l.sun_path, argv[1], sizeof(l.sun_path) - 1);
-    unlink(argv[1]);
-    int s = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (s < 0 || bind(s, (struct sockaddr *)&l, sizeof(l)) < 0 || listen(s, 64) < 0) { perror("listen"); return 1; }
-    for (;;) {
-        int c = accept(s, NULL, NULL);
-        if (c < 0) { if (errno == EINTR) continue; perror("accept"); return 1; }
-        pthread_t t;
-        pthread_create(&t, NULL, serve, (void *)(intptr_t)c);
-        pthread_detach(t);
-    }
-}
-"""
+MAX_FRAME_LENGTH = 256 * 1024
+SUN_PATH_LIMIT = 104
+SIGN_TIMEOUT_SECONDS = 30.0
+PROCESS_STOP_TIMEOUT_SECONDS = 5.0
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 
-# --------------------------------------------------------------- split relay
-def recv_exact(sock, n):
-    buf = b""
-    while len(buf) < n:
-        chunk = sock.recv(n - len(buf))
-        if not chunk:
+def validate_unix_socket_path(socket_path: str) -> None:
+    encoded_path = socket_path.encode("utf-8")
+    if not encoded_path or len(encoded_path) >= SUN_PATH_LIMIT:
+        raise ValueError(
+            f"AF_UNIX socket path must be 1..{SUN_PATH_LIMIT - 1} bytes, got {len(encoded_path)}: {socket_path}"
+        )
+
+
+def recv_exact(sock: socket.socket, expected_bytes: int) -> bytes | None:
+    """Receive exactly expected_bytes in O(N) using preallocated bytearray + memoryview."""
+    if expected_bytes < 0 or expected_bytes > MAX_FRAME_LENGTH:
+        return None
+    if expected_bytes == 0:
+        return b""
+    buffer = bytearray(expected_bytes)
+    view = memoryview(buffer)
+    bytes_received = 0
+    while bytes_received < expected_bytes:
+        chunk_size = sock.recv_into(view[bytes_received:])
+        if chunk_size == 0:
             return None
-        buf += chunk
-    return buf
+        bytes_received += chunk_size
+    return bytes(buffer)
 
 
-def shutdown(*socks):
-    for s in socks:
-        try:
-            s.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
+def shutdown_write_quietly(sock: socket.socket) -> None:
+    try:
+        sock.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
 
 
-def split_client_to_agent(client, agent, delay):
-    """Forward whole frames, writing the length and the body separately."""
+def close_quietly(sock: socket.socket) -> None:
+    try:
+        sock.close()
+    except OSError:
+        pass
+
+
+def split_client_to_agent(
+    client_socket: socket.socket,
+    agent_socket: socket.socket,
+    delay_seconds: float,
+) -> None:
+    """Forward complete frames while splitting the 4-byte length header and body."""
     try:
         while True:
-            header = recv_exact(client, 4)
+            header = recv_exact(client_socket, 4)
             if header is None:
                 break
-            body = recv_exact(client, struct.unpack(">I", header)[0])
+            payload_length = struct.unpack(">I", header)[0]
+            if payload_length > MAX_FRAME_LENGTH:
+                break
+            body = recv_exact(client_socket, payload_length)
             if body is None:
                 break
-            agent.sendall(header)  # ---- 1
-            time.sleep(delay)
-            agent.sendall(body)  # ---- 2
+            agent_socket.sendall(header)  # ---- 1
+            if delay_seconds > 0.0:
+                time.sleep(delay_seconds)
+            if body:
+                agent_socket.sendall(body)  # ---- 2
     except OSError:
         pass
     finally:
-        shutdown(client, agent)
+        shutdown_write_quietly(agent_socket)
 
 
-def copy_agent_to_client(agent, client):
+def copy_agent_to_client(
+    agent_socket: socket.socket,
+    client_socket: socket.socket,
+) -> None:
+    """Forward agent responses unchanged and signal half-close on EOF."""
     try:
         while True:
-            data = agent.recv(65536)
-            if not data:
+            reply_chunk = agent_socket.recv(65536)
+            if not reply_chunk:
                 break
-            client.sendall(data)
+            client_socket.sendall(reply_chunk)
     except OSError:
         pass
     finally:
-        shutdown(client)
+        shutdown_write_quietly(client_socket)
 
 
-def start_split_relay(listen_path, agent_path, delay):
-    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    server.bind(listen_path)
-    server.listen(64)
+class FramingRelay:
+    """Context manager running an AF_UNIX relay that splits each frame into length + body."""
 
-    def serve():
-        while True:
-            client, _ = server.accept()
-            agent = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            agent.connect(agent_path)
-            threading.Thread(target=split_client_to_agent, args=(client, agent, delay), daemon=True).start()
-            threading.Thread(target=copy_agent_to_client, args=(agent, client), daemon=True).start()
+    def __init__(self, listen_path: str, agent_path: str, delay_seconds: float) -> None:
+        validate_unix_socket_path(listen_path)
+        validate_unix_socket_path(agent_path)
+        if delay_seconds < 0.0:
+            raise ValueError(f"delay_seconds must be >= 0, got {delay_seconds}")
+        self.listen_path = listen_path
+        self.agent_path = agent_path
+        self.delay_seconds = delay_seconds
+        self._stop_event = threading.Event()
+        self._server_socket: socket.socket | None = None
+        self._accept_thread: threading.Thread | None = None
+        self._worker_threads: list[threading.Thread] = []
+        self._lock = threading.Lock()
 
-    threading.Thread(target=serve, daemon=True).start()
-    return listen_path
+    def start(self) -> str:
+        if os.path.exists(self.listen_path):
+            os.unlink(self.listen_path)
+        server_socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        server_socket.bind(self.listen_path)
+        server_socket.listen(64)
+        server_socket.settimeout(0.2)
+        self._server_socket = server_socket
+        self._accept_thread = threading.Thread(target=self._accept_loop, daemon=True)
+        self._accept_thread.start()
+        return self.listen_path
+
+    def _accept_loop(self) -> None:
+        assert self._server_socket is not None
+        while not self._stop_event.is_set():
+            try:
+                client_socket, _ = self._server_socket.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                break
+            connection_thread = threading.Thread(
+                target=self._handle_connection,
+                args=(client_socket,),
+                daemon=True,
+            )
+            with self._lock:
+                self._worker_threads = [thread for thread in self._worker_threads if thread.is_alive()]
+                self._worker_threads.append(connection_thread)
+            connection_thread.start()
+
+    def _handle_connection(self, client_socket: socket.socket) -> None:
+        agent_socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            agent_socket.connect(self.agent_path)
+        except OSError:
+            close_quietly(agent_socket)
+            close_quietly(client_socket)
+            return
+
+        reply_thread = threading.Thread(
+            target=copy_agent_to_client,
+            args=(agent_socket, client_socket),
+            daemon=True,
+        )
+        reply_thread.start()
+        try:
+            split_client_to_agent(client_socket, agent_socket, self.delay_seconds)
+            reply_thread.join(timeout=PROCESS_STOP_TIMEOUT_SECONDS)
+        finally:
+            close_quietly(agent_socket)
+            close_quietly(client_socket)
+
+    def close(self) -> None:
+        self._stop_event.set()
+        if self._server_socket is not None:
+            close_quietly(self._server_socket)
+            self._server_socket = None
+        if self._accept_thread is not None:
+            self._accept_thread.join(timeout=2.0)
+            self._accept_thread = None
+        with self._lock:
+            active_workers = list(self._worker_threads)
+            self._worker_threads.clear()
+        for worker in active_workers:
+            worker.join(timeout=2.0)
+        if os.path.exists(self.listen_path):
+            try:
+                os.unlink(self.listen_path)
+            except OSError:
+                pass
+
+    def __enter__(self) -> Self:
+        self.start()
+        return self
+
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+        self.close()
 
 
-# ------------------------------------------------------------------ helpers
-def wait_for_socket(path, timeout=5.0):
-    end = time.time() + timeout
-    while time.time() < end:
-        if os.path.exists(path):
+def start_split_relay(listen_path: str, agent_path: str, delay_seconds: float) -> FramingRelay:
+    relay = FramingRelay(listen_path, agent_path, delay_seconds)
+    relay.start()
+    return relay
+
+
+def wait_for_socket(socket_path: str, timeout_seconds: float = 5.0) -> bool:
+    """Wait until an AF_UNIX socket accepts connections using monotonic time (TOCTOU-safe)."""
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        probe_socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            probe_socket.settimeout(0.2)
+            probe_socket.connect(socket_path)
             return True
-        time.sleep(0.05)
+        except OSError:
+            time.sleep(0.02)
+        finally:
+            close_quietly(probe_socket)
     return False
 
 
-def sign_once(sock_path, pubkey, workdir, n):
-    msg = os.path.join(workdir, f"msg{n}")
-    with open(msg, "w") as f:
-        f.write("test\n")
-    p = subprocess.run(
-        ["ssh-keygen", "-Y", "sign", "-n", "file", "-f", pubkey, msg],
-        env=dict(os.environ, SSH_AUTH_SOCK=sock_path),
-        capture_output=True, text=True,
+def compile_reassemble_relay(output_binary: str, extra_flags: list[str] | None = None) -> str:
+    """Compile the shared C reassembly relay binary from reassemble_relay.c + ssh_agent_framer.c."""
+    compiler_command = [
+        "cc",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pthread",
+        *(extra_flags or []),
+        "-o",
+        output_binary,
+        str(SCRIPT_DIR / "reassemble_relay.c"),
+        str(SCRIPT_DIR / "ssh_agent_framer.c"),
+    ]
+    subprocess.run(compiler_command, check=True)
+    return output_binary
+
+
+class IsolatedStepWorkdir:
+    """Provides a per-step isolated directory so repeated runs never collide on .sig files."""
+
+    def __init__(self, root_directory: str, step_name: str) -> None:
+        safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in step_name)
+        self.path = Path(root_directory) / f"step_{safe_name}_{os.getpid()}_{time.monotonic_ns()}"
+        self.path.mkdir(parents=True, exist_ok=True)
+
+
+def sign_once(
+    socket_path: str,
+    pubkey_path: str,
+    workdir: str,
+    sequence_index: int,
+    step_tag: str = "default",
+) -> tuple[bool, str]:
+    safe_tag = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in step_tag)
+    message_path = Path(workdir) / f"msg_{safe_tag}_{sequence_index}"
+    signature_path = Path(f"{message_path}.sig")
+    if signature_path.exists():
+        signature_path.unlink()
+    message_path.write_text(f"test-{safe_tag}-{sequence_index}\n", encoding="utf-8")
+
+    try:
+        completed = subprocess.run(
+            ["ssh-keygen", "-Y", "sign", "-n", "file", "-f", pubkey_path, str(message_path)],
+            env=dict(os.environ, SSH_AUTH_SOCK=socket_path),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=SIGN_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return False, f"timeout after {SIGN_TIMEOUT_SECONDS}s"
+
+    error_detail = ""
+    if completed.returncode != 0:
+        stderr_lines = completed.stderr.splitlines()
+        relevant_lines = [line for line in stderr_lines if "agent" in line or "key" in line] or stderr_lines
+        error_detail = relevant_lines[0] if relevant_lines else f"exit {completed.returncode}"
+    return completed.returncode == 0, error_detail
+
+
+def report(label: str, result_text: str, detail: str = "") -> None:
+    print(f"  {label:<24} {result_text:<11} {detail}")
+
+
+def terminate_process_bounded(process: subprocess.Popen[bytes] | subprocess.Popen[str]) -> None:
+    if process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=PROCESS_STOP_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=PROCESS_STOP_TIMEOUT_SECONDS)
+
+
+class SigningExperimentRunner:
+    """Runs sequential, concurrent, git commit -S, and OpenSSH control experiments."""
+
+    def __init__(self, pubkey_path: str, root_workdir: str) -> None:
+        self.pubkey_path = pubkey_path
+        self.root_workdir = root_workdir
+
+    def run_sequential(self, label: str, socket_path: str, runs: int, pubkey_override: str | None = None) -> tuple[int, int]:
+        step_dir = IsolatedStepWorkdir(self.root_workdir, label)
+        active_pubkey = pubkey_override or self.pubkey_path
+        success_count = 0
+        last_error = ""
+        for run_index in range(runs):
+            succeeded, error_detail = sign_once(socket_path, active_pubkey, str(step_dir.path), run_index, label)
+            if succeeded:
+                success_count += 1
+            elif error_detail:
+                last_error = error_detail
+        report(label, f"{success_count}/{runs} ok", last_error)
+        return success_count, runs
+
+    def run_concurrent(self, label: str, socket_path: str, concurrency: int, rounds: int) -> tuple[int, int]:
+        step_dir = IsolatedStepWorkdir(self.root_workdir, f"load_{label}")
+        total_requests = 0
+        failed_requests = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
+            for round_index in range(rounds):
+                futures = [
+                    executor.submit(
+                        sign_once,
+                        socket_path,
+                        self.pubkey_path,
+                        str(step_dir.path),
+                        round_index * concurrency + worker_index,
+                        label,
+                    )
+                    for worker_index in range(concurrency)
+                ]
+                results = [future.result() for future in futures]
+                total_requests += len(results)
+                failed_requests += sum(1 for succeeded, _ in results if not succeeded)
+        passed_requests = total_requests - failed_requests
+        report(label, f"{passed_requests}/{total_requests} ok")
+        return passed_requests, total_requests
+
+    def run_git_commit(self, label: str, socket_path: str) -> int:
+        repo_path = IsolatedStepWorkdir(self.root_workdir, f"repo_{label}").path
+        subprocess.run(["git", "init", "-q", str(repo_path)], check=True, stdin=subprocess.DEVNULL)
+        completed = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo_path),
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                "-c",
+                "gpg.format=ssh",
+                "-c",
+                f"user.signingkey={self.pubkey_path}",
+                "commit",
+                "-q",
+                "-S",
+                "--allow-empty",
+                "-m",
+                "test",
+            ],
+            env=dict(os.environ, SSH_AUTH_SOCK=socket_path),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=SIGN_TIMEOUT_SECONDS,
+            check=False,
+        )
+        detail = " / ".join(
+            line for line in completed.stderr.splitlines() if "agent" in line or "fatal" in line
+        )
+        report(label, f"exit {completed.returncode}", detail)
+        return completed.returncode
+
+
+def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    err = ""
-    if p.returncode != 0:
-        lines = [l for l in p.stderr.splitlines() if "agent" in l or "key" in l] or p.stderr.splitlines()
-        err = lines[0] if lines else f"exit {p.returncode}"
-    return p.returncode == 0, err
+    parser.add_argument("pubkey", help="public key of a Secretive key (.pub)")
+    parser.add_argument("--agent", default=DEFAULT_AGENT, help="Secretive agent socket")
+    parser.add_argument("--delay", type=float, default=0.05, help="gap between length and body, seconds")
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--concurrency", type=int, default=16)
+    parser.add_argument("--rounds", type=int, default=3)
+    parsed = parser.parse_args(argv)
+
+    if parsed.delay < 0.0:
+        parser.error("--delay must be >= 0")
+    if parsed.runs < 1:
+        parser.error("--runs must be >= 1")
+    if parsed.concurrency < 1:
+        parser.error("--concurrency must be >= 1")
+    if parsed.rounds < 1:
+        parser.error("--rounds must be >= 1")
+    return parsed
 
 
-def report(label, result, detail=""):
-    print(f"  {label:<24} {result:<11} {detail}")
+def main(argv: list[str] | None = None) -> int:
+    parsed = parse_arguments(argv)
+    pubkey_path = os.path.abspath(os.path.expanduser(parsed.pubkey))
+    if not os.path.isfile(pubkey_path):
+        sys.exit(f"public key file not found: {pubkey_path}")
 
-
-def sequential(label, sock_path, pubkey, workdir, runs):
-    ok, last = 0, ""
-    for n in range(runs):
-        good, err = sign_once(sock_path, pubkey, workdir, n)
-        ok += good
-        last = err or last
-    report(label, f"{ok}/{runs} ok", last)
-
-
-def concurrent_signs(label, sock_path, pubkey, workdir, width, rounds):
-    total = failed = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:
-        for r in range(rounds):
-            results = list(pool.map(lambda i: sign_once(sock_path, pubkey, workdir, 1000 + r * width + i),
-                                    range(width)))
-            total += len(results)
-            failed += sum(1 for good, _ in results if not good)
-    report(label, f"{total - failed}/{total} ok")
-
-
-def git_commit(label, sock_path, pubkey, workdir):
-    repo = os.path.join(workdir, "repo")
-    if not os.path.isdir(repo):
-        subprocess.run(["git", "init", "-q", repo], check=True)
-    p = subprocess.run(
-        ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
-         "-c", "gpg.format=ssh", "-c", f"user.signingkey={pubkey}",
-         "commit", "-q", "-S", "--allow-empty", "-m", "test"],
-        env=dict(os.environ, SSH_AUTH_SOCK=sock_path),
-        capture_output=True, text=True,
-    )
-    detail = " / ".join(l for l in p.stderr.splitlines() if "agent" in l or "fatal" in l)
-    report(label, f"exit {p.returncode}", detail)
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("pubkey", help="public key of a Secretive key (.pub)")
-    ap.add_argument("--agent", default=DEFAULT_AGENT, help="Secretive agent socket")
-    ap.add_argument("--delay", type=float, default=0.05, help="gap between length and body, seconds")
-    ap.add_argument("--runs", type=int, default=5)
-    ap.add_argument("--concurrency", type=int, default=16)
-    ap.add_argument("--rounds", type=int, default=3)
-    args = ap.parse_args()
-    pubkey = os.path.abspath(os.path.expanduser(args.pubkey))
-
-    ssh_version = subprocess.run(["ssh", "-V"], capture_output=True, text=True).stderr.strip()
+    ssh_version = subprocess.run(
+        ["ssh", "-V"], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False
+    ).stderr.strip()
     print(f"ssh: {ssh_version}")
     print(f"macOS: {platform.mac_ver()[0]} {platform.machine()}")
-    print(f"gap: {args.delay}s")
+    print(f"gap: {parsed.delay}s")
 
-    procs = []
-    with tempfile.TemporaryDirectory(prefix="sr-", dir="/tmp") as tmp:  # ---- 3
+    child_processes: list[subprocess.Popen[bytes]] = []
+    relays: list[FramingRelay] = []
+    with tempfile.TemporaryDirectory(prefix="sr-", dir="/tmp") as temp_root:  # ---- 3
         try:
-            relay_bin = os.path.join(tmp, "reassemble")
-            src = os.path.join(tmp, "reassemble.c")
-            with open(src, "w") as f:
-                f.write(REASSEMBLE_C)
-            subprocess.run(["cc", "-O2", "-o", relay_bin, src], check=True)  # ---- 4
+            relay_binary = os.path.join(temp_root, "reassemble_relay")
+            compile_reassemble_relay(relay_binary)  # ---- 4
 
-            fix = os.path.join(tmp, "fix.sock")
-            procs.append(subprocess.Popen([relay_bin, fix, args.agent]))
-            if not wait_for_socket(fix):
+            reassemble_socket = os.path.join(temp_root, "fix.sock")
+            child_processes.append(
+                subprocess.Popen(
+                    [relay_binary, reassemble_socket, parsed.agent],
+                    stdin=subprocess.DEVNULL,
+                )
+            )
+            if not wait_for_socket(reassemble_socket):
                 sys.exit("reassembly relay did not start")
-            split_direct = start_split_relay(os.path.join(tmp, "split.sock"), args.agent, args.delay)
-            split_fixed = start_split_relay(os.path.join(tmp, "split-fix.sock"), fix, args.delay)
 
+            split_direct_relay = start_split_relay(
+                os.path.join(temp_root, "split.sock"), parsed.agent, parsed.delay
+            )
+            relays.append(split_direct_relay)
+            split_fixed_relay = start_split_relay(
+                os.path.join(temp_root, "split-fix.sock"), reassemble_socket, parsed.delay
+            )
+            relays.append(split_fixed_relay)
+
+            runner = SigningExperimentRunner(pubkey_path, temp_root)
             print("\nsequential signs")
-            sequential("direct", args.agent, pubkey, tmp, args.runs)
-            sequential("split", split_direct, pubkey, tmp, args.runs)  # ---- 5
-            sequential("split + reassemble", split_fixed, pubkey, tmp, args.runs)  # ---- 6
+            runner.run_sequential("direct", parsed.agent, parsed.runs)
+            runner.run_sequential("split", split_direct_relay.listen_path, parsed.runs)  # ---- 5
+            runner.run_sequential("split + reassemble", split_fixed_relay.listen_path, parsed.runs)  # ---- 6
 
-            print(f"\nload: {args.concurrency} concurrent signs x {args.rounds} rounds, no artificial gap")
-            concurrent_signs("direct", args.agent, pubkey, tmp, args.concurrency, args.rounds)
-            concurrent_signs("reassemble", fix, pubkey, tmp, args.concurrency, args.rounds)
+            print(f"\nload: {parsed.concurrency} concurrent signs x {parsed.rounds} rounds, no artificial gap")
+            runner.run_concurrent("direct", parsed.agent, parsed.concurrency, parsed.rounds)
+            runner.run_concurrent("reassemble", reassemble_socket, parsed.concurrency, parsed.rounds)
 
             print("\ngit commit -S")
-            git_commit("split", split_direct, pubkey, tmp)
-            git_commit("split + reassemble", split_fixed, pubkey, tmp)
+            runner.run_git_commit("split", split_direct_relay.listen_path)
+            runner.run_git_commit("split + reassemble", split_fixed_relay.listen_path)
 
             print("\ncontrol: OpenSSH ssh-agent, throwaway ed25519 key")
-            agent_sock = os.path.join(tmp, "ssh-agent.sock")
-            procs.append(subprocess.Popen(["ssh-agent", "-D", "-a", agent_sock],
-                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
-            if not wait_for_socket(agent_sock):
+            control_agent_socket = os.path.join(temp_root, "ssh-agent.sock")
+            child_processes.append(
+                subprocess.Popen(
+                    ["ssh-agent", "-D", "-a", control_agent_socket],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            )
+            if not wait_for_socket(control_agent_socket):
                 sys.exit("ssh-agent did not start")
-            key = os.path.join(tmp, "control_key")
-            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], check=True)
-            subprocess.run(["ssh-add", "-q", key], env=dict(os.environ, SSH_AUTH_SOCK=agent_sock), check=True)
-            split_ssh_agent = start_split_relay(os.path.join(tmp, "split-agent.sock"), agent_sock, args.delay)
-            sequential("split -> ssh-agent", split_ssh_agent, key + ".pub", tmp, args.runs)  # ---- 7
+            control_key_path = os.path.join(temp_root, "control_key")
+            subprocess.run(
+                ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", control_key_path],
+                check=True,
+                stdin=subprocess.DEVNULL,
+            )
+            subprocess.run(
+                ["ssh-add", "-q", control_key_path],
+                env=dict(os.environ, SSH_AUTH_SOCK=control_agent_socket),
+                check=True,
+                stdin=subprocess.DEVNULL,
+            )
+            split_agent_relay = start_split_relay(
+                os.path.join(temp_root, "split-agent.sock"), control_agent_socket, parsed.delay
+            )
+            relays.append(split_agent_relay)
+            runner.run_sequential(
+                "split -> ssh-agent",
+                split_agent_relay.listen_path,
+                parsed.runs,
+                pubkey_override=f"{control_key_path}.pub",
+            )  # ---- 7
         finally:
-            for p in procs:
-                p.terminate()
-                p.wait()
+            for relay in relays:
+                relay.close()
+            for process in child_processes:
+                terminate_process_bounded(process)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 
 
 # ======== 노트 ========
@@ -376,15 +560,13 @@ if __name__ == "__main__":
 # 3 소켓 경로를 /tmp 아래 짧게 둔다
 #   설명: 임시 디렉터리를 일부러 /tmp 아래 짧은 접두사(sr-)로 만든다. macOS에서 AF_UNIX의 sun_path는 104바이트로 제한되어, 긴 기본 임시 경로에서는 bind가 실패하기 때문이다.
 #   개념: sun_path 길이 제한
-# 4 재조립 릴레이를 실행 시점에 cc로 컴파일한다
-#   설명: REASSEMBLE_C 문자열(누적 -> 완성된 프레임만 한 번에 write -> 나머지 보존, 길이 상한 256KiB)을 임시 디렉터리에 쓰고 컴파일한다.
-#   문자열 안의 C 코드에는 줄 끝 표식을 달 수 없어(문자열 내용이 바뀐다) 같은 로직의 표식은 framing_demo.c의 fixed_serve(4~8)에 있다.
-#   설명: 수신 측 재조립이 결함을 없앤다는 주장의 근거이며, Secretive 패치가 아니라 기법을 보이는 테스트 하네스다.
-#   관련: framing_demo.c
+# 4 공유 C 재조립 릴레이를 컴파일한다
+#   설명: reassemble_relay.c와 ssh_agent_framer.c를 -Wall -Wextra -Werror로 컴파일한다. 힙 버퍼와 경계 검증을 사용해 보조 스레드 스택 압박과 FD 누수를 방지한다.
+#   관련: framing_demo.c, ssh_agent_framer.c
 # 5 분할 릴레이 직결: 실패가 기대 결과
-#   설명: ssh-keygen -> 분할 릴레이 -> Secretive. 이 줄이 재현의 핵심 단언이며, Secretive의 short read 결함 때문에 "communication with agent failed"로 실패하는 것이 기대 결과다(문서 기준 매번 재현).
+#   설명: ssh-keygen -> 분할 릴레이 -> Secretive. Secretive의 short read 결함 때문에 "communication with agent failed"로 실패하는 것이 기대 결과다.
 #   관련: troubleshooting-1.md
 # 6 분할 + 재조립: 성공이 기대 결과
 #   설명: 같은 분할 릴레이 뒤에 재조립 릴레이를 두면 모든 서명이 성공해야 한다. 5와 6의 대비가 원인이 수신 측 프레이밍이라는 증거다.
 # 7 대조군: OpenSSH ssh-agent
-#   설명: 일회용 ed25519 키를 넣은 OpenSSH ssh-agent 앞에 같은 분할 릴레이를 두어 성공해야 한다. 분할 자체는 정상 에이전트가 견디는 입력임을 보여 주어, 실패가 릴레이가 아니라 Secretive의 결함임을 가른다.
+#   설명: 일회용 ed25519 키를 넣은 OpenSSH ssh-agent 앞에 같은 분할 릴레이를 두어 성공해야 한다. 분할 자체는 정상 에이전트가 견디는 입력임을 보여 준다.
