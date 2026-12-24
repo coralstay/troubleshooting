@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-23'
-# updated_date: '2026-12-23'
+# updated_date: '2026-12-24'
 # ---
 # [왜] 저장소를 분리하지 않고 --runtime=2009|2026|compare 인자만으로 동일 장애 코드가
 #   2009년 WAS 풀과 2026년 현대 HikariCP 풀에서 어떻게 다르게 터지는지 단일 명령으로 비교·재현해야 한다.
@@ -44,7 +44,7 @@ MODERN_TARGET_METHODS = [
 
 
 def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True)
+    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         if result.stdout:
             sys.stdout.write(result.stdout)
@@ -57,7 +57,7 @@ def run_command(command: list[str]) -> subprocess.CompletedProcess[str]:
 def extract_method_block(disassembly: str, method_name: str) -> str:
     pattern = re.compile(
         rf"(public [^\n]+ {re.escape(method_name)}\([^\n]*\n.*?)(?=\n  (?:public|private|protected)\s|\n\}})",
-        flags=re.S,
+        flags=re.DOTALL,
     )
     match = pattern.search(disassembly)
     if not match:
